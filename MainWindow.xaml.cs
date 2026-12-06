@@ -80,7 +80,7 @@ public partial class MainWindow : Window
         };
         VideoPanel.MouseDown += VideoPanel_MouseDown;
         VideoPanel.MouseMove += (_, _) => Dispatcher.Invoke(HandleUserMouseMove);
-        VideoPanel.MouseWheel += (_, e) => Dispatcher.Invoke(() => AdjustImageZoom(e.Delta));
+        VideoPanel.MouseWheel += (_, e) => Dispatcher.Invoke(() => HandleMouseWheel(e.Delta));
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _uiTimer.Tick += UiTimer_Tick;
@@ -449,6 +449,8 @@ public partial class MainWindow : Window
         else if (key == Settings.GetKey("SpeedDown")) { SetSpeed(_currentSpeed - 0.1, resyncIfNeeded: true); e.Handled = true; }
         else if (key == Settings.GetKey("SpeedUp")) { SetSpeed(_currentSpeed + 0.1, resyncIfNeeded: true); e.Handled = true; }
         else if (key == Settings.GetKey("SpeedReset")) { SetSpeed(1.0, resyncIfNeeded: true); e.Handled = true; }
+        else if (key == Settings.GetKey("Shuffle")) { if (_isAudioMode) ToggleShuffle(); e.Handled = true; }
+        else if (key == Settings.GetKey("Repeat")) { if (_mpv != null && !_isImageMode) ToggleLoop(); e.Handled = true; }
 
         ShowHudAndResetTimer();
     }
@@ -569,11 +571,29 @@ public partial class MainWindow : Window
 
     private void Window_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        if (HandleMouseWheel(e.Delta))
+            e.Handled = true;
+    }
+
+    // Колесо миші: у фото — масштаб, у відео/аудіо — гучність (крок 5%)
+    private const int WheelVolumeStep = 5;
+
+    public bool HandleMouseWheel(int delta)
+    {
+        if (delta == 0 || _hud?.IsSettingsOpen == true) return false;
+
         if (_isImageMode)
         {
-            AdjustImageZoom(e.Delta);
-            e.Handled = true;
+            AdjustImageZoom(delta);
+            return true;
         }
+
+        if (_mpv == null) return false;
+
+        int current = (int)Math.Round(Settings.LastVolume);
+        SetVolume(current + (delta > 0 ? WheelVolumeStep : -WheelVolumeStep));
+        ShowHudAndResetTimer();
+        return true;
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

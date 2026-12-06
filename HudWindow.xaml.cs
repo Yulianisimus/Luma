@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -32,7 +32,9 @@ public partial class HudWindow : Window
         ("NextFile", "Наступне відео"),
         ("SpeedDown", "Швидкість -0.1x"),
         ("SpeedUp", "Швидкість +0.1x"),
-        ("SpeedReset", "Швидкість 1.0x")
+        ("SpeedReset", "Швидкість 1.0x"),
+        ("Shuffle", "\u0412\u0438\u043f\u0430\u0434\u043a\u043e\u0432\u0438\u0439 \u043f\u043e\u0440\u044f\u0434\u043e\u043a"),
+        ("Repeat", "\u041f\u043e\u0432\u0442\u043e\u0440")
     };
 
     private readonly MainWindow _main;
@@ -593,7 +595,8 @@ public partial class HudWindow : Window
 
     private void Hud_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
-        _main.AdjustImageZoom(e.Delta);
+        if (_main.HandleMouseWheel(e.Delta))
+            e.Handled = true;
     }
 
     private bool _isImageMode;
@@ -858,6 +861,8 @@ public partial class HudWindow : Window
         ("Поверх ус\u0456х в\u0456кон", "Always on top"),
         ("Знизу вс\u0456х в\u0456кон", "Always on bottom"),
         ("Випадковий порядок", "Shuffle"),
+        ("\u041f\u043e\u0432\u0442\u043e\u0440", "Repeat"),
+        ("\u041f\u043e\u0432\u0442\u043e\u0440 \u0432\u0456\u0434\u0435\u043e \u043f\u043e \u043a\u043e\u043b\u0443", "Repeat (loop)"),
         ("Скинути масштаб (100%)", "Reset zoom (100%)"),
         ("Зменшити масштаб", "Zoom out"),
         ("Зб\u0456льшити масштаб", "Zoom in"),
@@ -1117,6 +1122,9 @@ public partial class HudWindow : Window
         root.Children.Add(MakeItem(isEn
             ? "\u2022 Gemini \u2014 Development & Architecture"
             : "\u2022 Gemini \u2014 \u0420\u043e\u0437\u0440\u043e\u0431\u043a\u0430 \u0442\u0430 \u0430\u0440\u0445\u0456\u0442\u0435\u043a\u0442\u0443\u0440\u0430"));
+        root.Children.Add(MakeItem(isEn
+            ? "\u2022 Claude (Anthropic) \u2014 Development & Updates"
+            : "\u2022 Claude (Anthropic) \u2014 \u0420\u043e\u0437\u0440\u043e\u0431\u043a\u0430 \u0442\u0430 \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f"));
 
         root.Children.Add(new Border
         {

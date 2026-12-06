@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Windows.Input;
 
@@ -43,7 +43,9 @@ public class PlayerSettings
         ["NextFile"] = Key.PageDown.ToString(),
         ["SpeedDown"] = Key.OemOpenBrackets.ToString(),
         ["SpeedUp"] = Key.OemCloseBrackets.ToString(),
-        ["SpeedReset"] = Key.Back.ToString()
+        ["SpeedReset"] = Key.Back.ToString(),
+        ["Shuffle"] = Key.S.ToString(),
+        ["Repeat"] = Key.R.ToString()
     };
 
     public Key GetKey(string action)
@@ -98,6 +100,3 @@ public class PlayerSettings
         catch { }
     }
 }
-
-
-
