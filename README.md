@@ -28,7 +28,7 @@ Lightweight, minimalist media player for Windows supporting **Video**, **Audio**
 All hotkeys can be changed in the Settings menu.
 
 ## Download & Run
-1. Go to the **[Releases](https://github.com/Yulianisimus/Luma/releases)** section and download the latest `Luma-v1.0.zip`.
+1. Download the latest version: **[Luma.zip](https://github.com/Yulianisimus/Luma/releases/latest/download/Luma.zip)** (or open the **[Latest Release](https://github.com/Yulianisimus/Luma/releases/latest)** page for release notes and older versions).
 2. Extract the archive to any folder.
 3. Run `Luma.exe`.
 
