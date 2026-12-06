@@ -6,6 +6,7 @@ Lightweight, minimalist media player for Windows supporting **Video**, **Audio**
 - **All-in-One Media Support:** Plays video, audio, and images with adaptive UI modes for each media type.
 - **Explorer-Synced Order:** Automatically matches the exact file sorting order of your Windows Explorer folder.
 - **Customizable HUD:** Adjustable accent colors, panel opacity, auto-hide timer, seek step, and per-mode UI toggles.
+- **Window Pinning:** Use the pin button in the title bar to choose **Normal mode**, **Always on top** (above all other windows) or **Always on bottom** (behind all other windows).
 - **Mouse Wheel Control:** Scroll over the player to change the volume in video and audio (5% per step), or to zoom in photo mode.
 - **Shuffle & Repeat Hotkeys:** Press **S** to toggle Shuffle (audio) and **R** to toggle Repeat. Both keys can be remapped in Settings → Hotkeys.
 - **Easy Default Player Setup:** One button in Settings adds Luma to the Windows list of apps and opens the Windows default apps page, so you can pick Luma without browsing for `Luma.exe`.
