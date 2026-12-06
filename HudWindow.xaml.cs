@@ -164,6 +164,29 @@ public partial class HudWindow : Window
         RefreshHotkeyButtons();
     }
 
+    private void SetDefaultPlayer_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = _main.Settings.Language == "en";
+        string message = isEn
+            ? "Luma will be registered in Windows as a player for video, audio and photos. Then the Windows Default apps page will open: under Video player, Music player and Photo viewer, choose Luma from the list. Continue?"
+            : "Luma \u0431\u0443\u0434\u0435 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u043e\u0432\u0430\u043d\u043e \u0443 Windows \u044f\u043a \u043f\u0440\u043e\u0433\u0440\u0430\u0432\u0430\u0447 \u0434\u043b\u044f \u0432\u0456\u0434\u0435\u043e, \u0430\u0443\u0434\u0456\u043e \u0442\u0430 \u0444\u043e\u0442\u043e. \u041f\u0456\u0441\u043b\u044f \u0446\u044c\u043e\u0433\u043e \u0432\u0456\u0434\u043a\u0440\u0438\u0454\u0442\u044c\u0441\u044f \u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 Windows \u00ab\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u0438 \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c\u00bb: \u0443 \u0440\u043e\u0437\u0434\u0456\u043b\u0430\u0445 \u00ab\u0412\u0456\u0434\u0435\u043e\u043f\u0440\u043e\u0433\u0440\u0430\u0432\u0430\u0447\u00bb, \u00ab\u041c\u0443\u0437\u0438\u0447\u043d\u0438\u0439 \u043f\u0440\u043e\u0433\u0440\u0430\u0432\u0430\u0447\u00bb \u0456 \u00ab\u0417\u0430\u0441\u0456\u0431 \u043f\u0435\u0440\u0435\u0433\u043b\u044f\u0434\u0443 \u0444\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0456\u0439\u00bb \u0432\u0438\u0431\u0435\u0440\u0456\u0442\u044c Luma \u0437\u0456 \u0441\u043f\u0438\u0441\u043a\u0443. \u041f\u0440\u043e\u0434\u043e\u0432\u0436\u0438\u0442\u0438?";
+
+        var answer = System.Windows.MessageBox.Show(this, message, "Luma",
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (answer != System.Windows.MessageBoxResult.Yes) return;
+
+        if (FileAssociations.Register())
+        {
+            FileAssociations.OpenDefaultAppsPage();
+        }
+        else
+        {
+            System.Windows.MessageBox.Show(this,
+                isEn ? "Could not register Luma in Windows." : "\u041d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u0443\u0432\u0430\u0442\u0438 Luma \u0443 Windows.",
+                "Luma", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        }
+    }
+
     private void ApplyAccentColor(string hex)
     {
         _main.Settings.AccentColor = hex;
@@ -861,6 +884,9 @@ public partial class HudWindow : Window
         ("Поверх ус\u0456х в\u0456кон", "Always on top"),
         ("Знизу вс\u0456х в\u0456кон", "Always on bottom"),
         ("Випадковий порядок", "Shuffle"),
+        ("\u0417\u0440\u043e\u0431\u0438\u0442\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043e\u044e \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Set as default player"),
+        ("\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u0430 \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Default player"),
+        ("\u0420\u0435\u0454\u0441\u0442\u0440\u0443\u0454 Luma \u0443 Windows \u0456 \u0432\u0456\u0434\u043a\u0440\u0438\u0432\u0430\u0454 \u0432\u0438\u0431\u0456\u0440 \u043f\u0440\u043e\u0433\u0440\u0430\u043c \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Registers Luma in Windows and opens the default apps page"),
         ("\u041f\u043e\u0432\u0442\u043e\u0440", "Repeat"),
         ("\u041f\u043e\u0432\u0442\u043e\u0440 \u0432\u0456\u0434\u0435\u043e \u043f\u043e \u043a\u043e\u043b\u0443", "Repeat (loop)"),
         ("Скинути масштаб (100%)", "Reset zoom (100%)"),

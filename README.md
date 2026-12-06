@@ -8,6 +8,7 @@ Lightweight, minimalist media player for Windows supporting **Video**, **Audio**
 - **Customizable HUD:** Adjustable accent colors, panel opacity, auto-hide timer, seek step, and per-mode UI toggles.
 - **Mouse Wheel Control:** Scroll over the player to change the volume in video and audio (5% per step), or to zoom in photo mode.
 - **Shuffle & Repeat Hotkeys:** Press **S** to toggle Shuffle (audio) and **R** to toggle Repeat. Both keys can be remapped in Settings → Hotkeys.
+- **Easy Default Player Setup:** One button in Settings adds Luma to the Windows list of apps and opens the Windows default apps page, so you can pick Luma without browsing for `Luma.exe`.
 - **Bilingual Interface:** Instant switching between **Ukrainian (UA)** and **English (EN)**.
 - **Portable & Self-Contained:** No external runtimes or codecs required.
 
@@ -33,6 +34,24 @@ All hotkeys can be changed in the Settings menu.
 3. Run `Luma.exe`.
 
 > **Note:** On first launch, Windows SmartScreen may show a warning because the app is not digitally signed. Click **More info → Run anyway**.
+
+## Set Luma as the Default Player
+Windows does not allow any app to change default apps silently, so this takes a few clicks - but you do **not** need to search for `Luma.exe` in Explorer:
+
+1. Open Luma, click the **gear icon** (Settings), scroll down to **Default player** and click **Set as default player**.
+2. Confirm the message. Luma registers itself in Windows and opens the **Default apps** page.
+3. On that page choose **Luma** from the list under **Video player**, **Music player** and **Photo viewer** (skip the ones you do not want).
+
+On Windows 11, the Default apps page works per file type: open the **Luma** entry and set it for the formats you want.
+For a single rare format (for example `.opus`), right-click the file → **Open with** → **Luma** → **Always**.
+
+## Create a Shortcut
+Luma is portable, so there is no installer. To launch it quickly:
+
+- **Desktop shortcut:** right-click `Luma.exe` → **Show more options** (Windows 11) → **Send to** → **Desktop (create shortcut)**.
+- **Start menu / taskbar:** right-click `Luma.exe` → **Pin to Start** or **Pin to taskbar**.
+
+If you move the Luma folder later, open Luma again and click **Set as default player** once more so Windows learns the new location.
 
 ## Build from Source
 Requirements: [.NET SDK](https://dotnet.microsoft.com/download) and `libmpv-2.dll` (x64):
