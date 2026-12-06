@@ -1,0 +1,457 @@
+<Window x:Class="Luma.HudWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ResizeMode="NoResize"
+        AllowDrop="True" Drop="Hud_Drop"
+        PreviewMouseDown="Hud_PreviewMouseDown"
+        PreviewKeyDown="Hud_PreviewKeyDown" KeyDown="Hud_KeyDown"
+        MouseMove="Hud_MouseMove" SizeChanged="Hud_SizeChanged" PreviewMouseWheel="Hud_PreviewMouseWheel" Foreground="#F3F4F6">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6"/>
+
+        <Style x:Key="IconBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2EFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ColorSwatchBtn" TargetType="Button">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="0,0,7,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Swatch" Background="{TemplateBinding Background}" CornerRadius="6"
+                                BorderBrush="#40FFFFFF" BorderThickness="1"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Swatch" Property="BorderBrush" Value="#FFFFFFFF"/>
+                                <Setter TargetName="Swatch" Property="BorderThickness" Value="1.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Slider">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent" VerticalAlignment="Center">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2,0,0,2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="0,2,2,0" Background="#38FFFFFF" VerticalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="14" Height="14" Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse x:Name="Dot" Width="13" Height="13" Fill="#F3F4F6"
+                                                         Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Dot" Property="Width" Value="14"/>
+                                                        <Setter TargetName="Dot" Property="Height" Value="14"/>
+                                                        <Setter TargetName="Dot" Property="Fill" Value="#FFFFFF"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- Підказка при порожньому вікні -->
+        <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <TextBlock Text="Luma" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+            <TextBlock Text="Перетягніть відео сюди або натисніть «Відкрити»" FontSize="15" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+            <TextBlock Text="Клік — Пауза • F — Повний екран • , / . (б / ю) — Покадрово • M — Mute" FontSize="12" Foreground="#6B7280" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Верхня панель -->
+        <Border x:Name="TopBar" VerticalAlignment="Top" Height="40" Background="#E014151A" BorderBrush="#24FFFFFF" BorderThickness="0,0,0,1" Padding="12,0"
+                MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="OpenFileBtn" Content="Відкрити" Style="{StaticResource IconBtn}" Click="OpenFile_Click" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="TitleText" Text="Luma" VerticalAlignment="Center" Foreground="#D1D5DB" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PinBtn" ToolTip="Закріплення вікна" Style="{StaticResource IconBtn}" Width="30" Height="28" Margin="0,0,2,0" Click="PinBtn_Click">
+                        <Path x:Name="PinIcon" Data="M 9,2 L 15,2 L 14,7 L 17,10 L 17,12 L 13,12 L 13,18 L 12,21 L 11,18 L 11,12 L 7,12 L 7,10 L 10,7 Z" Fill="#E5E7EB" Width="13" Height="13" Stretch="Uniform"/>
+                    </Button>
+                    <Popup x:Name="PinPopup" PlacementTarget="{Binding ElementName=PinBtn}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" VerticalOffset="4">
+                        <Border Background="#1C1E26" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4">
+                            <StackPanel MinWidth="155">
+                                <Button Style="{StaticResource IconBtn}" HorizontalContentAlignment="Left" Padding="8,6" Click="PinNormal_Click">
+                                    <StackPanel Orientation="Horizontal" Width="148" HorizontalAlignment="Left">
+                                        <Canvas Width="16" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Rectangle Canvas.Left="1" Canvas.Top="2" Width="6" Height="10" Stroke="#E5E7EB" StrokeThickness="1.3" Fill="Transparent"/>
+                                            <Rectangle Canvas.Left="9" Canvas.Top="2" Width="6" Height="10" Fill="{DynamicResource AccentBrush}"/>
+                                        </Canvas>
+                                        <TextBlock Text="Звичайний режим" Foreground="#F3F4F6" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource IconBtn}" HorizontalContentAlignment="Left" Padding="8,6" Click="PinTop_Click">
+                                    <StackPanel Orientation="Horizontal" Width="148" HorizontalAlignment="Left">
+                                        <Canvas Width="16" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Rectangle Canvas.Left="2" Canvas.Top="3" Width="6" Height="9" Stroke="#E5E7EB" StrokeThickness="1.3" Fill="Transparent"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="1.5" Width="7" Height="11" Fill="{DynamicResource AccentBrush}"/>
+                                        </Canvas>
+                                        <TextBlock Text="Поверх усіх вікон" Foreground="#F3F4F6" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource IconBtn}" HorizontalContentAlignment="Left" Padding="8,6" Click="PinBottom_Click">
+                                    <StackPanel Orientation="Horizontal" Width="148" HorizontalAlignment="Left">
+                                        <Canvas Width="16" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Rectangle Canvas.Left="2" Canvas.Top="3" Width="6" Height="9" Fill="{DynamicResource AccentBrush}"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="1.5" Width="7" Height="11" Stroke="#E5E7EB" StrokeThickness="1.3" Fill="#1C1E26"/>
+                                        </Canvas>
+                                        <TextBlock Text="Знизу всіх вікон" Foreground="#F3F4F6" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                    <Button x:Name="SettingsBtn" ToolTip="Налаштування" Style="{StaticResource IconBtn}" Width="30" Height="28" Margin="0,0,4,0" Click="ToggleSettings_Click">
+                        <Path Data="M 13,8.5 A 3.5,3.5 0 1 0 13,15.5 A 3.5,3.5 0 1 0 13,8.5 Z M 19.4,13 A 7.7,7.7 0 0 0 19.4,11 L 21.5,9.4 L 19.5,6 L 17,7 A 7.5,7.5 0 0 0 15.3,6 L 14.9,3.3 L 11.1,3.3 L 10.7,6 A 7.5,7.5 0 0 0 9,7 L 6.5,6 L 4.5,9.4 L 6.6,11 A 7.7,7.7 0 0 0 6.6,13 L 4.5,14.6 L 6.5,18 L 9,17 A 7.5,7.5 0 0 0 10.7,18 L 11.1,20.7 L 14.9,20.7 L 15.3,18 A 7.5,7.5 0 0 0 17,17 L 19.5,18 L 21.5,14.6 Z" Stroke="#E5E7EB" StrokeThickness="1.5" StrokeLineJoin="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform"/>
+                    </Button>
+                    <Button ToolTip="Згорнути" Style="{StaticResource IconBtn}" Width="34" Height="28" Click="Minimize_Click">
+                        <Path Data="M 0,5 L 10,5" Stroke="#E5E7EB" StrokeThickness="1.3" Width="10" Height="10" SnapsToDevicePixels="True"/>
+                    </Button>
+                    <Button x:Name="MaximizeBtn" ToolTip="Розгорнути" Style="{StaticResource IconBtn}" Width="34" Height="28" Click="Maximize_Click">
+                        <Path x:Name="MaximizeIcon" Data="M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z" Stroke="#E5E7EB" StrokeThickness="1.3" Width="10" Height="10" SnapsToDevicePixels="True"/>
+                    </Button>
+                    <Button ToolTip="Закрити" Style="{StaticResource IconBtn}" Width="34" Height="28" Click="Close_Click">
+                        <Path Data="M 1,1 L 9,9 M 9,1 L 1,9" Stroke="#E5E7EB" StrokeThickness="1.3" Width="10" Height="10" SnapsToDevicePixels="True"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Висувна панель налаштувань -->
+        <Border x:Name="SettingsBackdrop" Background="#01000000" Visibility="{Binding Visibility, ElementName=SettingsDrawer}" MouseDown="SettingsBackdrop_MouseDown"/>
+        <Border x:Name="SettingsDrawer" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                Margin="0,40,0,78" Width="300" Background="#F016181D" BorderBrush="#26FFFFFF" BorderThickness="1,0,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="18">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <TextBlock Text="Налаштування" FontSize="16" FontWeight="SemiBold" Foreground="#F9FAFB" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Border x:Name="LangFlagBadge" Width="20" Height="14" CornerRadius="2" ClipToBounds="True" BorderBrush="#4B5563" BorderThickness="0.8" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid x:Name="FlagUa" Visibility="Collapsed">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Rectangle Grid.Row="0" Fill="#0057B7"/>
+                                        <Rectangle Grid.Row="1" Fill="#FFD700"/>
+                                    </Grid>
+                                    <Canvas x:Name="FlagEn" Width="20" Height="14" Visibility="Collapsed" Background="#012169">
+                                        <Line X1="0" Y1="0" X2="20" Y2="14" Stroke="#FFFFFF" StrokeThickness="2.8"/>
+                                        <Line X1="20" Y1="0" X2="0" Y2="14" Stroke="#FFFFFF" StrokeThickness="2.8"/>
+                                        <Line X1="0" Y1="0" X2="20" Y2="14" Stroke="#C8102E" StrokeThickness="1.2"/>
+                                        <Line X1="20" Y1="0" X2="0" Y2="14" Stroke="#C8102E" StrokeThickness="1.2"/>
+                                        <Rectangle Canvas.Left="8" Canvas.Top="0" Width="4" Height="14" Fill="#FFFFFF"/>
+                                        <Rectangle Canvas.Left="0" Canvas.Top="5" Width="20" Height="4" Fill="#FFFFFF"/>
+                                        <Rectangle Canvas.Left="8.8" Canvas.Top="0" Width="2.4" Height="14" Fill="#C8102E"/>
+                                        <Rectangle Canvas.Left="0" Canvas.Top="5.8" Width="20" Height="2.4" Fill="#C8102E"/>
+                                    </Canvas>
+                                </Grid>
+                            </Border>
+                            <Button x:Name="LangBtn" ToolTip="UA / EN" Style="{StaticResource IconBtn}" Padding="0" Width="28" Height="28" Margin="0,0,4,0" Click="LangBtn_Click">
+                                <Viewbox Width="16" Height="16">
+                                    <Canvas Width="24" Height="24">
+                                        <Ellipse Canvas.Left="2" Canvas.Top="2" Width="20" Height="20" Stroke="#E5E7EB" StrokeThickness="1.8" Fill="Transparent"/>
+                                        <Path Data="M 12,2 C 8.5,6.5 8.5,17.5 12,22 M 12,2 C 15.5,6.5 15.5,17.5 12,22 M 2.5,12 L 21.5,12 M 4,7.5 L 20,7.5 M 4,16.5 L 20,16.5" Stroke="#E5E7EB" StrokeThickness="1.5" Fill="Transparent"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Button>
+                            <Button x:Name="AboutBtn" ToolTip="Luma" Style="{StaticResource IconBtn}" Padding="0" Width="28" Height="28" Click="AboutBtn_Click">
+                                <Image x:Name="AboutBtnIcon" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Акцентний колір" FontSize="12" Foreground="#9CA3AF" Margin="0,0,0,8"/>
+                    <WrapPanel Margin="0,0,0,4">
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#EF4444" Tag="#EF4444" ToolTip="Червоний" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#F97316" Tag="#F97316" ToolTip="Помаранчевий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#EAB308" Tag="#EAB308" ToolTip="Жовтий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#22C55E" Tag="#22C55E" ToolTip="Зелений" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#06B6D4" Tag="#06B6D4" ToolTip="Блакитний" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#3B82F6" Tag="#3B82F6" ToolTip="Синій" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#6366F1" Tag="#6366F1" ToolTip="Індиго" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#A855F7" Tag="#A855F7" ToolTip="Фіолетовий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#EC4899" Tag="#EC4899" ToolTip="Рожевий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#FFFFFF" Tag="#FFFFFF" ToolTip="Білий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#9CA3AF" Tag="#9CA3AF" ToolTip="Сірий" Click="AccentColor_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtn}" Background="#52525B" Tag="#52525B" ToolTip="Темно-сірий" Click="AccentColor_Click"/>
+                    </WrapPanel>
+                    <Button Content="Обрати свій колір..." Style="{StaticResource IconBtn}" Background="#1FFFFFFF"
+                            FontSize="12" HorizontalAlignment="Left" Padding="10,4" Margin="0,2,0,14" Click="CustomColor_Click"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Прозорість панелей" FontSize="12" Foreground="#9CA3AF"/>
+                        <TextBlock x:Name="OpacityValText" Text="90%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <Slider x:Name="OpacitySlider" Minimum="0.3" Maximum="1.0" Value="0.9" Margin="0,0,0,12"
+                            PreviewMouseLeftButtonDown="DragSlider_Down" PreviewMouseMove="DragSlider_Move" PreviewMouseLeftButtonUp="DragSlider_Up"
+                            ValueChanged="OpacitySlider_ValueChanged"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Автоприховування" FontSize="12" Foreground="#9CA3AF"/>
+                        <TextBlock x:Name="HideDelayValText" Text="2 с" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <Slider x:Name="HideDelaySlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="2" Margin="0,0,0,12"
+                            PreviewMouseLeftButtonDown="DragSlider_Down" PreviewMouseMove="DragSlider_Move" PreviewMouseLeftButtonUp="DragSlider_Up"
+                            ValueChanged="HideDelaySlider_ValueChanged"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Крок перемотування" FontSize="12" Foreground="#9CA3AF"/>
+                        <TextBlock x:Name="SeekStepValText" Text="5 с" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <Slider x:Name="SeekStepSlider" Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="5" Margin="0,0,0,14"
+                            PreviewMouseLeftButtonDown="DragSlider_Down" PreviewMouseMove="DragSlider_Move" PreviewMouseLeftButtonUp="DragSlider_Up"
+                            ValueChanged="SeekStepSlider_ValueChanged"/>
+
+                    <Grid x:Name="MediaTypeTabs" Margin="0,4,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TabVideoBtn" Grid.Column="0" Content="Відео" Tag="0" Height="26" Margin="0,0,4,0" Foreground="#F9FAFB" Background="#2D313B" BorderThickness="0" Cursor="Hand" Click="MediaTab_Click"/>
+                        <Button x:Name="TabAudioBtn" Grid.Column="1" Content="Аудіо" Tag="1" Height="26" Margin="2,0,2,0" Foreground="#9CA3AF" Background="#1F222A" BorderThickness="0" Cursor="Hand" Click="MediaTab_Click"/>
+                        <Button x:Name="TabPhotoBtn" Grid.Column="2" Content="Фото" Tag="2" Height="26" Margin="4,0,0,0" Foreground="#9CA3AF" Background="#1F222A" BorderThickness="0" Cursor="Hand" Click="MediaTab_Click"/>
+                    </Grid>
+                    <CheckBox x:Name="ShowSeekCheck" Content="Показувати кнопки перемотки" Foreground="#E5E7EB" Margin="0,0,0,8" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
+                    <CheckBox x:Name="ShowSpeedCheck" Content="Показувати блок швидкості" Foreground="#E5E7EB" Margin="0,0,0,8" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
+                    <CheckBox x:Name="ShowVolumeCheck" Content="Показувати повзунок гучності" Foreground="#E5E7EB" Margin="0,0,0,8" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
+                    <CheckBox x:Name="ShowZoomCheck" Content="Показувати шкалу зуму" Foreground="#E5E7EB" Margin="0,0,0,8" Visibility="Collapsed" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
+
+                    <Border BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,0,0,14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="Гарячі клавіші" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Button Content="Скинути" Style="{StaticResource IconBtn}" Padding="6,3" FontSize="11" Background="#1FFFFFFF"
+                                        HorizontalAlignment="Right" Click="ResetHotkeys_Click"/>
+                            </DockPanel>
+                            <StackPanel x:Name="HotkeysList"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="✕" ToolTip="Закрити налаштування" Style="{StaticResource IconBtn}" Width="28" Height="28" Click="ToggleSettings_Click"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Нижня панель керування -->
+        <Border x:Name="BottomBar" VerticalAlignment="Bottom" Background="#E014151A" BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Padding="14,8,14,10">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="CurrentTimeText" Text="00:00" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Slider x:Name="TimelineSlider" Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                            PreviewMouseLeftButtonDown="Timeline_Down" PreviewMouseMove="Timeline_Move" PreviewMouseLeftButtonUp="Timeline_Up"/>
+                    <TextBlock x:Name="TotalTimeText" Grid.Column="2" Text="00:00" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="PlaybackPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button ToolTip="Попереднє відео" Style="{StaticResource IconBtn}" Width="32" Height="30" Click="PrevFile_Click">
+                            <Path Data="M 0,1 L 2,1 L 2,11 L 0,11 Z M 2.5,6 L 10,1 L 10,11 Z" Fill="#E5E7EB" Width="11" Height="11" Stretch="Uniform"/>
+                        </Button>
+                        <Button x:Name="PlayPauseBtn" ToolTip="Пауза / Старт" Style="{StaticResource IconBtn}" Width="36" Height="30" Click="PlayPause_Click">
+                            <Path x:Name="PlayPauseIcon" Data="M 3,2 L 13,8 L 3,14 Z" Fill="#E5E7EB" Width="12" Height="12" Stretch="Uniform"/>
+                        </Button>
+                        <Button ToolTip="Наступне відео" Style="{StaticResource IconBtn}" Width="32" Height="30" Click="NextFile_Click">
+                            <Path Data="M 0,1 L 7.5,6 L 0,11 Z M 8,1 L 10,1 L 10,11 L 8,11 Z" Fill="#E5E7EB" Width="11" Height="11" Stretch="Uniform"/>
+                        </Button>
+                        <Button x:Name="LoopBtn" ToolTip="Повтор відео по колу" Style="{StaticResource IconBtn}" Width="32" Height="30" Margin="2,0,2,0" Click="Loop_Click"><Path x:Name="LoopIcon" Data="M 5.5,8.0 A 7.5,7.5 0 0 1 18.5,8.0 M 14.9,8.5 L 18.5,8.0 L 19.3,4.5 M 18.5,16.0 A 7.5,7.5 0 0 1 5.5,16.0 M 9.1,15.5 L 5.5,16.0 L 4.7,19.5" Stroke="#E5E7EB" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform"/></Button>
+                    <Button x:Name="ShuffleBtn" ToolTip="Випадковий порядок" Style="{StaticResource IconBtn}" Padding="0" Width="32" Height="28" Visibility="Collapsed" Click="Shuffle_Click">
+                        <Viewbox Width="18" Height="18">
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="ShuffleIcon" Data="M 3,7 L 8,7 L 15,17 L 20,17 M 17,14 L 20,17 L 17,20 M 3,17 L 8,17 L 10.5,13.5 M 13.5,10.5 L 15,7 L 20,7 M 17,4 L 20,7 L 17,10" Stroke="#E5E7EB" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                        <Button x:Name="SeekBackBtn" Content="-5с" Style="{StaticResource IconBtn}" Click="SeekBack_Click" Margin="2,0,0,0"/>
+                        <Button x:Name="SeekForwardBtn" Content="+5с" Style="{StaticResource IconBtn}" Click="SeekForward_Click"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="SpeedPanel" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="-" ToolTip="-0.1x" Style="{StaticResource IconBtn}" Padding="6,3" Click="SpeedMinus_Click"/>
+                        <TextBox x:Name="SpeedInput" Text="1.0" Width="44" Height="24" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                 Background="#1F222A" Foreground="{DynamicResource AccentBrush}" BorderBrush="#33FFFFFF" BorderThickness="1"
+                                 FontWeight="SemiBold" FontSize="12" Margin="2,0" ToolTip="Швидкість (0.1 – 32): введіть і натисніть Enter або клікніть поза полем"
+                                 KeyDown="SpeedInput_KeyDown" LostFocus="SpeedInput_LostFocus"/>
+                        <TextBlock Text="x" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="2,0,2,0"/>
+                        <Button Content="+" ToolTip="+0.1x" Style="{StaticResource IconBtn}" Padding="6,3" Click="SpeedPlus_Click"/>
+
+                        <Slider x:Name="SpeedSlider" Width="115" Minimum="0.1" Maximum="32.0" Value="1.0"
+                                TickFrequency="0.1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="4,0,4,0"
+                                PreviewMouseLeftButtonDown="DragSlider_Down" PreviewMouseMove="DragSlider_Move" PreviewMouseLeftButtonUp="SpeedSlider_Up"
+                                ValueChanged="SpeedSlider_ValueChanged"/>
+
+                        <Button Content="0.5x" Style="{StaticResource IconBtn}" Padding="5,3" FontSize="11" Tag="0.5" Click="SpeedPreset_Click"/>
+                        <Button Content="1x" Style="{StaticResource IconBtn}" Padding="5,3" FontSize="11" Tag="1.0" Click="SpeedPreset_Click"/>
+                        <Button Content="2x" Style="{StaticResource IconBtn}" Padding="5,3" FontSize="11" Tag="2.0" Click="SpeedPreset_Click"/>
+                        <Button Content="4x" Style="{StaticResource IconBtn}" Padding="5,3" FontSize="11" Tag="4.0" Click="SpeedPreset_Click"/>
+                        <Button Content="16x" Style="{StaticResource IconBtn}" Padding="5,3" FontSize="11" Tag="16.0" Click="SpeedPreset_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="VolumePanel" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="MuteBtn" ToolTip="Вимкнути/увімкнути звук" Style="{StaticResource IconBtn}" Width="32" Height="30" Click="Mute_Click">
+                                <Viewbox Width="17" Height="15" Stretch="Uniform"><Canvas Width="24" Height="24"><Path Data="M 2.5,8.5 L 6.8,8.5 L 11.8,4 L 11.8,20 L 6.8,15.5 L 2.5,15.5 Z" Fill="#FFFFFF" Stroke="#FFFFFF" StrokeThickness="2" StrokeLineJoin="Round"/><Path x:Name="MuteIcon" Data="M 14.9,9.2 A 4.2,4.2 0 0 1 14.9,14.8 M 17.0,6.8 A 7.4,7.4 0 0 1 17.0,17.2 M 19.0,4.3 A 10.6,10.6 0 0 1 19.0,19.7" Stroke="#FFFFFF" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/></Canvas></Viewbox>
+                            </Button>
+                            <Button Content="-" ToolTip="-1%" Style="{StaticResource IconBtn}" Padding="5,3" Click="VolumeMinus_Click"/>
+                            <Slider x:Name="VolumeSlider" Width="88" Minimum="0" Maximum="500" Value="100"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="2,0"
+                                    PreviewMouseLeftButtonDown="DragSlider_Down" PreviewMouseMove="DragSlider_Move" PreviewMouseLeftButtonUp="DragSlider_Up"
+                                    ValueChanged="VolumeSlider_ValueChanged"/>
+                            <Button Content="+" ToolTip="+1%" Style="{StaticResource IconBtn}" Padding="5,3" Click="VolumePlus_Click"/>
+                            <TextBlock x:Name="VolumeText" Text="100%" Width="38" FontSize="12" Foreground="#D1D5DB"
+                                       VerticalAlignment="Center" TextAlignment="Right" Margin="2,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ZoomPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="4,0,4,0">
+                        <Button ToolTip="Скинути масштаб (100%)" Style="{StaticResource IconBtn}" Padding="0" Width="30" Height="28" Margin="0,0,2,0" Click="ZoomReset_Click">
+                            <Viewbox Width="16" Height="16">
+                                <Canvas Width="24" Height="24">
+                                    <Ellipse Canvas.Left="8" Canvas.Top="3" Width="12" Height="12" Stroke="#E5E7EB" StrokeThickness="2.6" Fill="Transparent"/>
+                                    <Line X1="9.5" Y1="13.5" X2="3.5" Y2="19.5" Stroke="#E5E7EB" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Content="-" ToolTip="Зменшити масштаб" Style="{StaticResource IconBtn}" Padding="0" Width="20" Height="24" VerticalAlignment="Center" VerticalContentAlignment="Center" Click="ZoomOut_Click"/>
+                        <Slider x:Name="ZoomSlider" Width="88" Minimum="1" Maximum="500" Value="100" VerticalAlignment="Center" Margin="2,0" ValueChanged="ZoomSlider_ValueChanged" PreviewMouseLeftButtonDown="ZoomSlider_MouseDown" PreviewMouseMove="ZoomSlider_MouseMove" PreviewMouseLeftButtonUp="ZoomSlider_MouseUp"/>
+                        <Button Content="+" ToolTip="Збільшити масштаб" Style="{StaticResource IconBtn}" Padding="0" Width="20" Height="24" VerticalAlignment="Center" VerticalContentAlignment="Center" Click="ZoomIn_Click"/>
+                        <TextBlock x:Name="ZoomText" Text="100%" Width="38" FontSize="12" Foreground="#D1D5DB" VerticalAlignment="Center" TextAlignment="Right" Margin="4,0,0,0"/>
+                    </StackPanel>
+                    <Button x:Name="FullscreenBtn" ToolTip="Повний екран (F)" Style="{StaticResource IconBtn}" Width="34" Height="30" Margin="4,0,0,0" Click="Fullscreen_Click">
+                            <Path x:Name="FullscreenIcon"
+                                  Data="M 1,6 L 1,1 L 6,1 L 6,2.6 L 2.6,2.6 L 2.6,6 Z M 10,1 L 15,1 L 15,6 L 13.4,6 L 13.4,2.6 L 10,2.6 Z M 1,10 L 2.6,10 L 2.6,13.4 L 6,13.4 L 6,15 L 1,15 Z M 13.4,10 L 15,10 L 15,15 L 10,15 L 10,13.4 L 13.4,13.4 Z"
+                                  Fill="#E5E7EB" Width="14" Height="14" Stretch="Uniform"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Невидимі краї для зміни розміру вікна (активні лише у віконному режимі) -->
+        <Grid x:Name="ResizeGrips">
+            <Border Height="5" VerticalAlignment="Top" Background="#01000000" Cursor="SizeNS" Tag="12" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Height="5" VerticalAlignment="Bottom" Background="#01000000" Cursor="SizeNS" Tag="15" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="6" HorizontalAlignment="Left" Background="#01000000" Cursor="SizeWE" Tag="10" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="6" HorizontalAlignment="Right" Background="#01000000" Cursor="SizeWE" Tag="11" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="9" Height="9" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#01000000" Cursor="SizeNWSE" Tag="13" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#01000000" Cursor="SizeNESW" Tag="14" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="9" Height="9" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#01000000" Cursor="SizeNESW" Tag="16" MouseLeftButtonDown="ResizeGrip_Down"/>
+            <Border Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#01000000" Cursor="SizeNWSE" Tag="17" MouseLeftButtonDown="ResizeGrip_Down"/>
+        </Grid>
+    </Grid>
+</Window>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

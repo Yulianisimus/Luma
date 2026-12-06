@@ -1,0 +1,21 @@
+﻿<Window x:Class="Luma.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wf="clr-namespace:System.Windows.Forms;assembly=System.Windows.Forms"
+        Title="Luma" Height="640" Width="1140" MinHeight="240" MinWidth="240"
+        Background="#0A0A0C" AllowDrop="True"
+        Drop="Window_Drop" KeyDown="Window_KeyDown" MouseMove="Window_MouseMove" PreviewMouseWheel="Window_PreviewMouseWheel"
+        LocationChanged="Window_BoundsChanged" SizeChanged="Window_BoundsChanged"
+        StateChanged="Window_StateChanged" Closing="Window_Closing">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid" Background="#0A0A0C">
+        <WindowsFormsHost x:Name="VideoHost" Visibility="Collapsed">
+            <wf:Panel x:Name="VideoPanel" BackColor="Black"/>
+        </WindowsFormsHost>
+    </Grid>
+</Window>
+
