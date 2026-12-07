@@ -10,6 +10,10 @@ Lightweight, minimalist media player for Windows supporting **Video**, **Audio**
 - **Mouse Wheel Control:** Scroll over the player to change the volume in video and audio (5% per step), or to zoom in photo mode.
 - **Shuffle & Repeat Hotkeys:** Press **S** to toggle Shuffle (audio) and **R** to toggle Repeat. Both keys can be remapped in Settings → Hotkeys.
 - **Easy Default Player Setup:** One button in Settings adds Luma to the Windows list of apps and opens the Windows default apps page, so you can pick Luma without browsing for `Luma.exe`.
+- **Subtitles & Audio Tracks:** The **CC** button in the control bar lets you pick an audio track and a subtitle track, turn subtitles off, or load an external subtitle file (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`). Subtitle files with a similar name next to the video are loaded automatically.
+- **Resume Playback (optional):** Enable **Remember playback position** in Settings and Luma will offer to continue a video or audiobook from where you stopped. Off by default; turning it off deletes the saved positions.
+- **Windows Media Keys:** Play/Pause, Next and Previous keys, and the Windows volume/media panel, control Luma.
+- **Single Window:** Opening another file (for example by double-click) plays it in the already running Luma instead of starting a new window.
 - **Bilingual Interface:** Instant switching between **Ukrainian (UA)** and **English (EN)**.
 - **Portable & Self-Contained:** No external runtimes or codecs required.
 
@@ -26,6 +30,7 @@ Lightweight, minimalist media player for Windows supporting **Video**, **Audio**
 | Speed -0.1x / +0.1x / reset | `[` / `]` / `Backspace` |
 | Shuffle (audio) | `S` |
 | Repeat | `R` |
+| Play / Pause, Next, Previous | Keyboard media keys |
 
 All hotkeys can be changed in the Settings menu.
 

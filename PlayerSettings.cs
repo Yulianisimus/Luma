@@ -4,6 +4,13 @@ using System.Windows.Input;
 
 namespace Luma;
 
+public class PositionRecord
+{
+    public string Path { get; set; } = "";
+    public double Seconds { get; set; }
+    public DateTime Saved { get; set; } = DateTime.Now;
+}
+
 public class PlayerSettings
 {
     public string AccentColor { get; set; } = "#3B82F6";
@@ -26,6 +33,8 @@ public class PlayerSettings
     public double? WindowHeight { get; set;}
     public bool WindowMaximized { get; set; } = false;
     public double LastVolume { get; set; } = 100;
+    public bool RememberPosition { get; set; } = false;
+    public List<PositionRecord> Positions { get; set; } = new();
     public Dictionary<string, string> Hotkeys { get; set; } = CreateDefaultHotkeys();
 
     public static Dictionary<string, string> CreateDefaultHotkeys() => new()
@@ -66,6 +75,21 @@ public class PlayerSettings
 
     public void ResetHotkeys() => Hotkeys = CreateDefaultHotkeys();
 
+    public PositionRecord? FindPosition(string path) =>
+        Positions.FirstOrDefault(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    // Зберігає позицію; якщо фільм ще не почато або вже майже закінчено — запис видаляється
+    public void SetPosition(string path, double seconds, double duration)
+    {
+        Positions.RemoveAll(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (seconds < 5 || duration - seconds < 10) return;
+        Positions.Add(new PositionRecord { Path = path, Seconds = seconds, Saved = DateTime.Now });
+        if (Positions.Count > 200)
+            Positions.RemoveRange(0, Positions.Count - 200);
+    }
+
+    public void ClearPositions() => Positions.Clear();
+
     private static string FilePath =>
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json");
 
@@ -78,6 +102,7 @@ public class PlayerSettings
                 string json = File.ReadAllText(FilePath);
                 var loaded = JsonSerializer.Deserialize<PlayerSettings>(json) ?? new PlayerSettings();
                 loaded.Hotkeys ??= CreateDefaultHotkeys();
+                loaded.Positions ??= new();
                 foreach (var kv in CreateDefaultHotkeys())
                 {
                     if (!loaded.Hotkeys.ContainsKey(kv.Key))

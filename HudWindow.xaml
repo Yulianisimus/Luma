@@ -286,6 +286,16 @@
                     <CheckBox x:Name="ShowVolumeCheck" Content="Показувати повзунок гучності" Foreground="#E5E7EB" Margin="0,0,0,8" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
                     <CheckBox x:Name="ShowZoomCheck" Content="Показувати шкалу зуму" Foreground="#E5E7EB" Margin="0,0,0,8" Visibility="Collapsed" Checked="VisibilityOption_Changed" Unchecked="VisibilityOption_Changed"/>
 
+                    <Border x:Name="PlaybackSection" BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Відтворення" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="RememberPosCheck" Foreground="#E5E7EB" Checked="RememberPos_Changed" Unchecked="RememberPos_Changed">
+                                <TextBlock Text="Запам'ятовувати позицію відтворення" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBlock Text="Luma запропонує продовжити з місця, де ви зупинилися" FontSize="11" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
                     <Border BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,0,0,14">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,10">
@@ -377,6 +387,21 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="TracksBtn" ToolTip="Субтитри та аудіодоріжки" Style="{StaticResource IconBtn}" Width="34" Height="30" Margin="0,0,4,0" Visibility="Collapsed" Click="TracksBtn_Click">
+                            <Viewbox Width="18" Height="18">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="TracksIcon" Stroke="#E5E7EB" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
+                                          Data="M 4,4 L 20,4 A 2,2 0 0 1 22,6 L 22,18 A 2,2 0 0 1 20,20 L 4,20 A 2,2 0 0 1 2,18 L 2,6 A 2,2 0 0 1 4,4 Z M 6,10 L 10,10 M 13,10 L 18,10 M 6,14.5 L 12,14.5 M 15,14.5 L 18,14.5"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Popup x:Name="TracksPopup" PlacementTarget="{Binding ElementName=TracksBtn}" Placement="Top" StaysOpen="False" AllowsTransparency="True" VerticalOffset="-6">
+                            <Border Background="#1C1E26" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4">
+                                <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="TracksPanel" MinWidth="262"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
                         <StackPanel x:Name="VolumePanel" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="MuteBtn" ToolTip="Вимкнути/увімкнути звук" Style="{StaticResource IconBtn}" Width="32" Height="30" Click="Mute_Click">
                                 <Viewbox Width="17" Height="15" Stretch="Uniform"><Canvas Width="24" Height="24"><Path Data="M 2.5,8.5 L 6.8,8.5 L 11.8,4 L 11.8,20 L 6.8,15.5 L 2.5,15.5 Z" Fill="#FFFFFF" Stroke="#FFFFFF" StrokeThickness="2" StrokeLineJoin="Round"/><Path x:Name="MuteIcon" Data="M 14.9,9.2 A 4.2,4.2 0 0 1 14.9,14.8 M 17.0,6.8 A 7.4,7.4 0 0 1 17.0,17.2 M 19.0,4.3 A 10.6,10.6 0 0 1 19.0,19.7" Stroke="#FFFFFF" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/></Canvas></Viewbox>
@@ -411,6 +436,16 @@
                         </Button>
                     </StackPanel>
                 </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Пропозиція продовжити з місця зупинки -->
+        <Border x:Name="ResumeBanner" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,92"
+                Background="#EE1C1E26" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="8" Padding="12,6">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="ResumeText" Text="Продовжити з 00:00?" Foreground="#F3F4F6" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button Content="Продовжити" Style="{StaticResource IconBtn}" Background="#1FFFFFFF" Padding="10,4" FontSize="12" Margin="0,0,6,0" Click="ResumeContinue_Click"/>
+                <Button Content="Спочатку" Style="{StaticResource IconBtn}" Padding="10,4" FontSize="12" Click="ResumeDismiss_Click"/>
             </StackPanel>
         </Border>
 

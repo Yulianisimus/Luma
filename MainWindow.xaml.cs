@@ -59,6 +59,12 @@ public partial class MainWindow : Window
     private bool _wasMinimized;
     private bool _isFullscreen;
     private WindowState _prevWindowState;
+    private string? _currentPath;
+    private DateTime _lastPosSave = DateTime.UtcNow;
+    private DateTime _lastSubCheck = DateTime.MinValue;
+    private bool _resumePending;
+    private MediaControls? _media;
+    public bool IsReady { get; private set; }
 
     public MainWindow()
     {
@@ -113,9 +119,35 @@ public partial class MainWindow : Window
         _hud.Show();
         _uiTimer.Start();
 
+        _media = new MediaControls(this);
+        _media.Initialize(new WindowInteropHelper(this).Handle);
+
         string[] args = Environment.GetCommandLineArgs();
         if (args.Length > 1 && File.Exists(args[1]))
             OpenMedia(args[1]);
+        else if (!string.IsNullOrEmpty(App.PendingOpenPath) && File.Exists(App.PendingOpenPath))
+            OpenMedia(App.PendingOpenPath);
+        App.PendingOpenPath = null;
+
+        IsReady = true;
+    }
+
+    // Виклик з другого запуску Luma: показати вікно і (за потреби) відкрити файл
+    public void ActivateFromOtherInstance(string? path)
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        if (_pinMode != 2)
+        {
+            bool wasTop = Topmost;
+            Topmost = true;
+            Topmost = wasTop;
+            Activate();
+        }
+
+        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            OpenMedia(path);
     }
 
     public void BeginResize(int hitTestCode)
@@ -216,6 +248,7 @@ public partial class MainWindow : Window
         if (rebuildPlaylist) BuildFolderPlaylist(path);
 
         EnsureEngine();
+        SaveCurrentPosition();
         _isImageMode = ImageExtensions.Contains(Path.GetExtension(path));
         _imageZoom = 100.0;
         _hud?.UpdateZoomUi(100.0);
@@ -229,7 +262,98 @@ public partial class MainWindow : Window
             ? $"[{_currentIndex + 1}/{_playlist.Count}] {name}"
             : name);
         _hud?.SetPlayState(false);
+        _currentPath = path;
+        _media?.SetMedia(Path.GetFileNameWithoutExtension(path), _isAudioMode, _isImageMode);
+        _hud?.HideResumePrompt();
+        TryOfferResume(path);
         ShowHudAndResetTimer();
+    }
+
+    // ===== Пам'ять позиції відтворення =====
+    private const double MinTrackedDuration = 60;
+
+    private void SaveCurrentPosition(bool flush = true)
+    {
+        if (!Settings.RememberPosition || _mpv == null || _currentPath == null || _isImageMode || _resumePending) return;
+        double duration = _mpv.Duration;
+        double position = _mpv.Position;
+        if (duration < MinTrackedDuration || position < 5) return;
+        Settings.SetPosition(_currentPath, position, duration);
+        if (flush) Settings.Save();
+    }
+
+    private void TryOfferResume(string path)
+    {
+        _resumePending = false;
+        if (!Settings.RememberPosition || _isImageMode) return;
+        var record = Settings.FindPosition(path);
+        if (record == null || record.Seconds < 5) return;
+        _resumePending = true;
+        _hud?.ShowResumePrompt(record.Seconds);
+    }
+
+    public void ResumeAccepted(double seconds)
+    {
+        _resumePending = false;
+        SeekTo(seconds);
+    }
+
+    public void ResumePromptClosed() => _resumePending = false;
+
+    public void SetRememberPosition(bool enabled)
+    {
+        Settings.RememberPosition = enabled;
+        if (!enabled)
+        {
+            Settings.ClearPositions();
+            _resumePending = false;
+        }
+        _lastPosSave = DateTime.UtcNow;
+        Settings.Save();
+    }
+
+    // ===== Субтитри та звукові доріжки =====
+    public List<MpvEngine.TrackInfo> GetTracks(string type) => _mpv?.GetTracks(type) ?? new List<MpvEngine.TrackInfo>();
+
+    public void SelectTrack(string type, int id) => _mpv?.SetTrack(type, id);
+
+    public void AddSubtitleFile()
+    {
+        if (_mpv == null) return;
+        bool en = Settings.Language == "en";
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = (en ? "Subtitles" : "Субтитри") + "|*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup|" + (en ? "All files" : "Усі файли") + "|*.*"
+        };
+        if (dlg.ShowDialog() == true)
+            _mpv.AddSubtitle(dlg.FileName);
+    }
+
+    // ===== Медіаклавіші Windows =====
+    public void HandleMediaKey(MediaKey key)
+    {
+        switch (key)
+        {
+            case MediaKey.Play:
+                if (_mpv != null && !_isImageMode && _mpv.IsPaused) TogglePlayPause();
+                break;
+            case MediaKey.Pause:
+                if (_mpv != null && !_isImageMode && !_mpv.IsPaused) TogglePlayPause();
+                break;
+            case MediaKey.Stop:
+                if (_mpv != null && !_isImageMode)
+                {
+                    if (!_mpv.IsPaused) TogglePlayPause();
+                    SeekTo(0);
+                }
+                break;
+            case MediaKey.Next:
+                PlayNext();
+                break;
+            case MediaKey.Previous:
+                PlayPrev();
+                break;
+        }
     }
 
     public void OpenFileDialog()
@@ -366,6 +490,22 @@ public partial class MainWindow : Window
         if (!_hud.IsDraggingTimeline && DateTime.UtcNow >= _ignoreTimelineUntil)
             _hud.UpdateTimeline(_mpv.Position, _mpv.Duration);
         _hud.SetPlayState(_mpv.IsPaused);
+
+        _media?.SetStatus(_currentPath == null
+            ? global::Windows.Media.MediaPlaybackStatus.Closed
+            : (_isImageMode || _mpv.IsPaused ? global::Windows.Media.MediaPlaybackStatus.Paused : global::Windows.Media.MediaPlaybackStatus.Playing));
+
+        if (!_isImageMode && !_isAudioMode && (DateTime.UtcNow - _lastSubCheck).TotalSeconds >= 1)
+        {
+            _lastSubCheck = DateTime.UtcNow;
+            _hud.SetSubtitlesActive(_mpv.SubtitlesActive);
+        }
+
+        if (Settings.RememberPosition && !_mpv.IsPaused && (DateTime.UtcNow - _lastPosSave).TotalSeconds >= 30)
+        {
+            _lastPosSave = DateTime.UtcNow;
+            SaveCurrentPosition();
+        }
     }
 
     public void HandleUserMouseMove()
@@ -500,11 +640,13 @@ public partial class MainWindow : Window
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         ShowCursorIfHidden();
+        SaveCurrentPosition(false);
         SaveWindowState();
         SaveWindowState();
         Settings.Save();
         _uiTimer.Stop();
         _restoreHudTimer.Stop();
+        _media?.Dispose();
         _mpv?.Dispose();
     }
 

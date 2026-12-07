@@ -214,6 +214,7 @@ public partial class HudWindow : Window
         ShowSpeedCheck.IsChecked = s.ShowSpeedControls;
         ShowVolumeCheck.IsChecked = s.ShowVolumeSlider;
         ShowSeekCheck.IsChecked = s.ShowSeekButtons;
+        RememberPosCheck.IsChecked = s.RememberPosition;
         SetLoopUi(s.LoopVideo);
         SetShuffleUi(s.ShuffleAudio);
         Loaded += (_, _) => { ApplyLanguage(_main.Settings.Language); if (!_hasMedia) RefreshCleanTabsUi(); };
@@ -618,6 +619,7 @@ public partial class HudWindow : Window
 
     private void Hud_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        if (TracksPopup.IsOpen) return;
         if (_main.HandleMouseWheel(e.Delta))
             e.Handled = true;
     }
@@ -631,6 +633,8 @@ public partial class HudWindow : Window
     public void UpdateCompactLayout()
     {
         double w = ActualWidth > 0 ? ActualWidth : Width; bool compact = w < 430;
+        TracksBtn.Visibility = (_hasMedia && !_isImageMode && !_isAudioMode && !compact) ? Visibility.Visible : Visibility.Collapsed;
+        if (TracksBtn.Visibility != Visibility.Visible) TracksPopup.IsOpen = false;
         OpenFileBtn.Visibility = (compact || _hasMedia) ? Visibility.Collapsed : Visibility.Visible;
         FullscreenBtn.Visibility = (compact && !_isImageMode) ? Visibility.Collapsed : Visibility.Visible;
         ZoomPanel.Visibility = (_isImageMode && !compact && _main.Settings.PhotoShowZoomSlider) ? Visibility.Visible : Visibility.Collapsed;
@@ -661,6 +665,196 @@ public partial class HudWindow : Window
         }
     }
 
+    // ===== Субтитри та звукові доріжки =====
+    private static readonly Dictionary<string, string> LangAlias = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ger"] = "deu", ["fre"] = "fra", ["chi"] = "zho", ["cze"] = "ces", ["dut"] = "nld", ["gre"] = "ell",
+        ["ice"] = "isl", ["per"] = "fas", ["rum"] = "ron", ["slo"] = "slk", ["wel"] = "cym", ["arm"] = "hye",
+        ["baq"] = "eus", ["geo"] = "kat", ["mac"] = "mkd", ["may"] = "msa", ["bur"] = "mya", ["alb"] = "sqi"
+    };
+
+    private static string? LanguageName(string? code, bool en)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return null;
+        string c = LangAlias.TryGetValue(code, out var alias) ? alias : code;
+        try
+        {
+            foreach (var culture in CultureInfo.GetCultures(CultureTypes.NeutralCultures))
+            {
+                if (culture.Equals(CultureInfo.InvariantCulture)) continue;
+                if (culture.ThreeLetterISOLanguageName.Equals(c, StringComparison.OrdinalIgnoreCase) ||
+                    culture.TwoLetterISOLanguageName.Equals(c, StringComparison.OrdinalIgnoreCase))
+                {
+                    string name = en ? culture.EnglishName : culture.NativeName;
+                    if (name.Length > 0) return char.ToUpperInvariant(name[0]) + name[1..];
+                }
+            }
+        }
+        catch { }
+        return code;
+    }
+
+    private static string TrackLabel(MpvEngine.TrackInfo t, bool en)
+    {
+        var parts = new List<string>();
+        string? lang = LanguageName(t.Lang, en);
+        if (lang != null) parts.Add(lang);
+        if (!string.IsNullOrWhiteSpace(t.Title) && !string.Equals(t.Title, lang, StringComparison.OrdinalIgnoreCase))
+            parts.Add(t.Title!);
+
+        string text = parts.Count > 0 ? string.Join(" \u2014 ", parts) : (en ? $"Track {t.Id}" : $"Доріжка {t.Id}");
+        if (!string.IsNullOrWhiteSpace(t.Codec)) text += $" ({t.Codec!.ToUpperInvariant()})";
+        if (t.External) text += en ? " [file]" : " [файл]";
+        return text;
+    }
+
+    private bool? _subsActive;
+
+    // Значок субтитрів: сірий, коли вони вимкнені, і кольору акценту, коли увімкнені
+    public void SetSubtitlesActive(bool active)
+    {
+        if (_subsActive == active) return;
+        _subsActive = active;
+        if (active) TracksIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentBrush");
+        else TracksIcon.Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE5, 0xE7, 0xEB));
+    }
+
+    private void TracksBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (TracksPopup.IsOpen) { TracksPopup.IsOpen = false; return; }
+        BuildTracksMenu();
+        TracksPopup.IsOpen = true;
+    }
+
+    private void BuildTracksMenu()
+    {
+        bool en = _main.Settings.Language == "en";
+        TracksPanel.Children.Clear();
+
+        var audio = _main.GetTracks("audio");
+        var subs = _main.GetTracks("sub");
+
+        AddTrackHeader(en ? "Audio track" : "Звукова доріжка", true);
+        if (audio.Count == 0)
+            AddTrackNote(en ? "No audio tracks" : "Немає звукових доріжок");
+        foreach (var t in audio)
+        {
+            var track = t;
+            AddTrackItem(TrackLabel(track, en), track.Selected, () => { _main.SelectTrack("audio", track.Id); TracksPopup.IsOpen = false; });
+        }
+
+        AddTrackHeader(en ? "Subtitles" : "Субтитри", false);
+        AddTrackItem(en ? "Off" : "Вимкнено", !subs.Any(s => s.Selected), () => { _main.SelectTrack("sub", 0); SetSubtitlesActive(false); TracksPopup.IsOpen = false; });
+        foreach (var s in subs)
+        {
+            var track = s;
+            AddTrackItem(TrackLabel(track, en), track.Selected, () => { _main.SelectTrack("sub", track.Id); SetSubtitlesActive(true); TracksPopup.IsOpen = false; });
+        }
+        AddTrackItem(en ? "Add subtitle file..." : "Додати файл субтитрів...", false, () => { TracksPopup.IsOpen = false; _main.AddSubtitleFile(); }, accent: true);
+    }
+
+    private void AddTrackHeader(string text, bool first)
+    {
+        TracksPanel.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontSize = 11,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9C, 0xA3, 0xAF)),
+            Margin = new Thickness(8, first ? 4 : 10, 8, 2)
+        });
+    }
+
+    private void AddTrackNote(string text)
+    {
+        TracksPanel.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x6B, 0x72, 0x80)),
+            Margin = new Thickness(8, 4, 8, 4)
+        });
+    }
+
+    private void AddTrackItem(string label, bool selected, Action onClick, bool accent = false)
+    {
+        var check = new TextBlock { Text = selected ? "\u2713" : "", Width = 16, VerticalAlignment = VerticalAlignment.Center };
+        check.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+
+        var text = new TextBlock
+        {
+            Text = label,
+            Width = 238,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        if (selected || accent) text.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+        else text.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF3, 0xF4, 0xF6));
+
+        var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Width = 256 };
+        row.Children.Add(check);
+        row.Children.Add(text);
+
+        var btn = new System.Windows.Controls.Button
+        {
+            Style = (Style)FindResource("IconBtn"),
+            Padding = new Thickness(8, 6, 8, 6),
+            Content = row,
+            ToolTip = label
+        };
+        btn.Click += (_, _) => onClick();
+        TracksPanel.Children.Add(btn);
+    }
+
+    // ===== Пам'ять позиції: пропозиція продовжити =====
+    private double _resumeSeconds;
+    private System.Windows.Threading.DispatcherTimer? _resumeTimer;
+
+    public void ShowResumePrompt(double seconds)
+    {
+        bool en = _main.Settings.Language == "en";
+        _resumeSeconds = seconds;
+        ResumeText.Text = (en ? "Continue from " : "Продовжити з ") + FormatTime(seconds) + "?";
+        ResumeBanner.Visibility = Visibility.Visible;
+
+        if (_resumeTimer == null)
+        {
+            _resumeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
+            _resumeTimer.Tick += (_, _) => CloseResumePrompt();
+        }
+        _resumeTimer.Stop();
+        _resumeTimer.Start();
+    }
+
+    public void HideResumePrompt()
+    {
+        _resumeTimer?.Stop();
+        ResumeBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void CloseResumePrompt()
+    {
+        HideResumePrompt();
+        _main.ResumePromptClosed();
+    }
+
+    private void ResumeContinue_Click(object sender, RoutedEventArgs e)
+    {
+        double seconds = _resumeSeconds;
+        HideResumePrompt();
+        _main.ResumeAccepted(seconds);
+    }
+
+    private void ResumeDismiss_Click(object sender, RoutedEventArgs e) => CloseResumePrompt();
+
+    private void RememberPos_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isReady) return;
+        bool on = RememberPosCheck.IsChecked == true;
+        _main.SetRememberPosition(on);
+        if (!on) HideResumePrompt();
+    }
+
     private void PinBtn_Click(object sender, RoutedEventArgs e) => PinPopup.IsOpen = !PinPopup.IsOpen;
 
     private void ApplyPinMode(int mode)
@@ -685,7 +879,7 @@ public partial class HudWindow : Window
     }
 
     public bool IsPointerOverControls =>
-        TopBar.IsMouseOver || BottomBar.IsMouseOver || PinPopup.IsOpen ||
+        TopBar.IsMouseOver || BottomBar.IsMouseOver || PinPopup.IsOpen || TracksPopup.IsOpen ||
         System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed;
 
     private bool _hudPinHookAdded;
@@ -801,6 +995,7 @@ public partial class HudWindow : Window
 
     public void SetMediaMode(bool isImage, bool isAudio)
     {
+        PlaybackSection.Visibility = isImage ? Visibility.Collapsed : Visibility.Visible;
         MediaTypeTabs.Visibility = Visibility.Collapsed;
         _isAudioMode = isAudio;
         ShuffleBtn.Visibility = (isAudio && !isImage) ? Visibility.Visible : Visibility.Collapsed;
@@ -884,6 +1079,12 @@ public partial class HudWindow : Window
         ("Поверх ус\u0456х в\u0456кон", "Always on top"),
         ("Знизу вс\u0456х в\u0456кон", "Always on bottom"),
         ("Випадковий порядок", "Shuffle"),
+        ("Субтитри та аудіодоріжки", "Subtitles & audio tracks"),
+        ("Продовжити", "Continue"),
+        ("Спочатку", "From start"),
+        ("Відтворення", "Playback"),
+        ("Запам'ятовувати позицію відтворення", "Remember playback position"),
+        ("Luma запропонує продовжити з місця, де ви зупинилися", "Luma will offer to resume where you stopped"),
         ("\u0417\u0440\u043e\u0431\u0438\u0442\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043e\u044e \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Set as default player"),
         ("\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u0430 \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Default player"),
         ("\u0420\u0435\u0454\u0441\u0442\u0440\u0443\u0454 Luma \u0443 Windows \u0456 \u0432\u0456\u0434\u043a\u0440\u0438\u0432\u0430\u0454 \u0432\u0438\u0431\u0456\u0440 \u043f\u0440\u043e\u0433\u0440\u0430\u043c \u0437\u0430 \u0437\u0430\u043c\u043e\u0432\u0447\u0443\u0432\u0430\u043d\u043d\u044f\u043c", "Registers Luma in Windows and opens the default apps page"),
